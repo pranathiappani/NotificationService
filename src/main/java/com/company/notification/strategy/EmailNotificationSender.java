@@ -5,9 +5,11 @@ import com.company.notification.entity.NotificationType;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Component;
+
+import jakarta.mail.internet.MimeMessage;
 
 @Slf4j
 @Component
@@ -21,20 +23,24 @@ public class EmailNotificationSender implements NotificationSender {
 
     @Override
     public boolean send(Notification notification) {
-        log.info("Preparing to send real EMAIL to {}: Subject: {}", notification.getRecipient(), notification.getSubject());
+        log.info("Preparing to send real HTML EMAIL to {}: Subject: {}", notification.getRecipient(), notification.getSubject());
         
         try {
-            SimpleMailMessage message = new SimpleMailMessage();
-            message.setFrom(fromEmail);
-            message.setTo(notification.getRecipient());
-            message.setSubject(notification.getSubject() != null ? notification.getSubject() : "Notification");
-            message.setText(notification.getMessage());
+            MimeMessage mimeMessage = javaMailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(mimeMessage, "utf-8");
             
-            javaMailSender.send(message);
-            log.info("Successfully sent EMAIL to {}", notification.getRecipient());
+            helper.setFrom(fromEmail);
+            helper.setTo(notification.getRecipient());
+            helper.setSubject(notification.getSubject() != null ? notification.getSubject() : "Notification");
+            
+            // Set the second parameter to true to indicate this is an HTML email
+            helper.setText(notification.getMessage(), true);
+            
+            javaMailSender.send(mimeMessage);
+            log.info("Successfully sent HTML EMAIL to {}", notification.getRecipient());
             return true;
         } catch (Exception e) {
-            log.error("Failed to send real EMAIL to {}", notification.getRecipient(), e);
+            log.error("Failed to send real HTML EMAIL to {}", notification.getRecipient(), e);
             return false;
         }
     }
