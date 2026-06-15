@@ -27,6 +27,30 @@ Built with **Java 21**, **Spring Boot**, **Apache Kafka**, and **Docker**, this 
 
 ## 🏗️ Architecture
 
+```mermaid
+graph TD
+    Client[Dashboard UI / Postman] -->|HTTP POST| API(Spring Boot API)
+    
+    subgraph "Notification Engine"
+        API -->|1. Save PENDING| DB[(MySQL Database)]
+        API -->|2. Publish Event| Kafka[Apache Kafka]
+        
+        Kafka -->|3. Consume Event| Consumer(Fan-Out Consumer)
+        Consumer -->|4. Fetch Template| DB
+    end
+    
+    subgraph "External Providers"
+        Consumer -->|5. Route Email| SMTP[JavaMailSender]
+        Consumer -->|5. Route SMS| Twilio[Twilio API]
+        Consumer -->|5. Route WhatsApp| Twilio[Twilio API]
+    end
+    
+    subgraph "Observability"
+        API -.->|Expose Metrics| Prom[(Prometheus)]
+        Prom -.->|Visualize| Graf[Grafana Dashboard]
+    end
+```
+
 1. **API Gateway / Dashboard**: An incoming request is made to the `/api/v1/notifications` endpoint containing user data and desired channels (e.g., Email, SMS, WhatsApp).
 2. **Database Persistence**: The notification payloads are generated using dynamic templates (`Apache Commons Text`) and persisted to the MySQL database with a `PENDING` status.
 3. **Kafka Producer**: The service publishes a `NotificationEvent` to the `notification-created` Kafka topic.
@@ -55,6 +79,18 @@ Built with **Java 21**, **Spring Boot**, **Apache Kafka**, and **Docker**, this 
 
 ## ⚙️ How to Run Locally
 
+### 1. Configure Environment Variables
+This project uses the Twilio API and SMTP to send real messages. To run it locally, rename the `.env.example` file to `.env` and fill in your own credentials:
+```env
+MAIL_USERNAME=your_email@gmail.com
+MAIL_PASSWORD=your_app_password
+TWILIO_ACCOUNT_SID=your_account_sid
+TWILIO_AUTH_TOKEN=your_auth_token
+TWILIO_PHONE_NUMBER=+1234567890
+TWILIO_WHATSAPP_NUMBER=+14155238886
+```
+
+### 2. Start the Infrastructure
 You can spin up the entire 6-container infrastructure with a single command:
 
 ```bash
